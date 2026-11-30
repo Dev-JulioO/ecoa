@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecoa – Seu material de estudo em voz alta</title>
+<style>
+:root{--paper:#f3f5f9;--card:#ffffff;--ink:#17223b;--mut:#56617a;--line:#d5dbe8;--acc:#0f766e;--acc-ink:#ffffff;--hl:#ffeaa7;--ring:#0f766e}
+@media (prefers-color-scheme:dark){:root{--paper:#0f1524;--card:#18203a;--ink:#eef2fb;--mut:#a5b0c8;--line:#2b3556;--acc:#5eead4;--acc-ink:#0f1524;--hl:#4b4118;--ring:#5eead4}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 120px}
+main{max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+header svg{width:44px;height:44px;flex:none;color:var(--acc)}
+h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:130px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button,select,input[type=file]::file-selector-button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer;min-height:44px}
+.btn.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.btn:hover{filter:brightness(.96)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+#reader{font-family:Georgia,"Times New Roman",serif;font-size:21px;line-height:1.75;max-width:62ch}
+#reader p{margin:0 0 6px;padding:8px 14px 8px 22px;border-radius:10px;position:relative;cursor:pointer}
+#reader p:hover{background:var(--paper)}
+#reader p.on{background:var(--hl)}
+#reader p.on::before{content:"";position:absolute;left:6px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ring)}
+#reader.live p.on::after{content:"";position:absolute;left:6px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;border:2px solid var(--ring);animation:eco 1.6s ease-out infinite}
+@keyframes eco{to{transform:scale(4.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){#reader.live p.on::after{animation:none}}
+.empty{color:var(--mut);font-family:system-ui,sans-serif;font-size:16px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.bar .in{max-width:760px;margin:0 auto}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl .grow{flex:1;min-width:150px}
+.ctl select{max-width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px}
+.ctl input[type=range]{width:120px;accent-color:var(--acc)}
+#status{color:var(--mut);font-size:14px;margin-top:6px}
+.warn{background:var(--hl);border-radius:10px;padding:10px 14px;display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="24" r="3.5" fill="currentColor" stroke="none"/><path d="M23 15a13 13 0 0 1 0 18"/><path d="M31 9a22 22 0 0 1 0 30"/><path d="M39 4a30 30 0 0 1 0 40"/></svg>
+  <div><h1>Ecoa</h1><p>Seu material de estudo, em voz alta.</p></div>
+</header>
+
+<p class="warn" id="warn">Este navegador não oferece leitura em voz. Abra o Ecoa no Chrome ou no Edge.</p>
+
+<section class="card">
+  <label for="txt">Cole o texto que você quer ouvir</label>
+  <textarea id="txt" placeholder="Cole aqui o resumo, o artigo ou a anotação de aula. Cada linha vira um trecho."></textarea>
+  <div class="row">
+    <button class="btn main" id="load">Carregar texto</button>
+    <button class="btn" id="sample">Usar texto de exemplo</button>
+    <input type="file" id="file" accept=".txt,text/plain" aria-label="Abrir arquivo de texto">
+    <button class="btn" id="photoBtn">Ler Fotos</button>
+    <input type="file" id="photo" accept="image/*" hidden>
+  </div>
+</section>
+
+<section class="card">
+  <div id="reader" aria-live="polite"><p class="empty">Nenhum texto carregado. Cole um texto acima e toque em “Carregar texto”.</p></div>
+</section>
+</main>
+
+<div class="bar">
+  <div class="in">
+    <div class="prog" aria-hidden="true"><i id="pg"></i></div>
+    <div class="ctl">
+      <button class="btn" id="prev" aria-label="Trecho anterior">Anterior</button>
+      <button class="btn main" id="play" aria-label="Ouvir">Ouvir</button>
+      <button class="btn" id="stop" aria-label="Parar leitura">Parar</button>
+      <button class="btn" id="next" aria-label="Próximo trecho">Próximo</button>
+      <select id="voice" class="grow" aria-label="Voz"></select>
+      <label for="rate" style="margin:0;font-weight:500">Velocidade</label>
+      <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1">
+      <span id="rv">1,0×</span>
+    </div>
+    <div id="status">Aguardando texto.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var synth=window.speechSynthesis;
+  if(!synth){$("#warn").style.display="block";}
+  var paras=[],cur=0,playing=false,paused=false,token=0,voices=[];
+  var reader=$("#reader"),sel=$("#voice"),rate=$("#rate"),playBtn=$("#play");
+
+  var SAMPLE="Áudio digital: o essencial\nO som é uma vibração que se propaga pelo ar. Para guardá-lo em um computador, é preciso transformá-lo em números.\nEssa transformação se chama amostragem. O sinal contínuo é medido em intervalos regulares, e cada medida vira um valor digital.\nQuanto mais medidas por segundo, maior é a taxa de amostragem. Um áudio com qualidade de CD usa 44,1 mil amostras por segundo.";
+
+  function loadVoices(){
+    if(!synth)return;
+    var all=synth.getVoices();
+    var pt=all.filter(function(v){return /^pt/i.test(v.lang)});
+    pt.sort(function(a,b){return (/pt[-_]BR/i.test(b.lang)?1:0)-(/pt[-_]BR/i.test(a.lang)?1:0)});
+    voices=pt.length?pt:all;
+    sel.innerHTML="";
+    voices.forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o)});
+  }
+  if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
+
+  function setText(t){
+    stop();
+    paras=t.split(/\n+/).map(function(s){return s.trim()}).filter(Boolean);
+    cur=0;
+    reader.innerHTML="";
+    if(!paras.length){var e=document.createElement("p");e.className="empty";e.textContent="Nenhum texto carregado. Cole um texto acima e toque em “Carregar texto”.";reader.appendChild(e);status("Aguardando texto.");prog();return;}
+    paras.forEach(function(s,i){var p=document.createElement("p");p.textContent=s;p.onclick=function(){cur=i;speak()};reader.appendChild(p)});
+    mark();
+  }
+
+  function words(){return paras.join(" ").split(/\s+/).length}
+  function status(m){$("#status").textContent=m}
+  function prog(){$("#pg").style.width=(paras.length?((cur+(playing?.5:0))/paras.length*100):0)+"%"}
+
+  function mark(){
+    var ps=reader.querySelectorAll("p");
+    ps.forEach(function(p,i){p.classList.toggle("on",i===cur&&paras.length>0)});
+    if(ps[cur]&&!ps[cur].classList.contains("empty"))ps[cur].scrollIntoView({block:"nearest",behavior:"smooth"});
+    reader.classList.toggle("live",playing&&!paused);
+    playBtn.textContent=playing?(paused?"Continuar":"Pausar"):"Ouvir";
+    playBtn.setAttribute("aria-label",playBtn.textContent);
+    if(paras.length){
+      var min=Math.max(1,Math.round(words()/(160*+rate.value)));
+      status((playing?(paused?"Em pausa":"Lendo"):"Pronto")+" · trecho "+(cur+1)+" de "+paras.length+" · cerca de "+min+" min no total");
+    }
+    prog();
+  }
+
+  function chunks(text){
+    var parts=text.match(/[^.!?…]+[.!?…]*\s*/g)||[text],out=[],buf="";
+    parts.forEach(function(s){
+      if((buf+s).length>180&&buf){out.push(buf);buf=s}else buf+=s;
+    });
+    if(buf)out.push(buf);
+    return out;
+  }
+
+  function speak(){
+    if(!synth||!paras.length)return;
+    var t=++token;
+    synth.cancel();
+    playing=true;paused=false;mark();
+    var list=chunks(paras[cur]),i=0,v=voices[+sel.value];
+    function next(){
+      if(t!==token)return;
+      if(i>=list.length){
+        if(cur<paras.length-1){cur++;speak()}else{stop(true)}
+        return;
+      }
+      var u=new SpeechSynthesisUtterance(list[i++]);
+      u.lang=v?v.lang:"pt-BR";
+      if(v)u.voice=v;
+      u.rate=+rate.value;
+      u.onend=next;
+      u.onerror=function(e){if(t===token&&e.error!=="interrupted"&&e.error!=="canceled")stop()};
+      synth.speak(u);
+    }
+    setTimeout(next,60);
+  }
+
+  function stop(finished){
+    token++;
+    if(synth)synth.cancel();
+    playing=false;paused=false;
+    if(finished===true)cur=0;
+    mark();
+  }
+
+  function toggle(){
+    if(!paras.length){status("Carregue um texto antes de ouvir.");return}
+    if(!playing){speak();return}
+    if(paused){synth.resume();paused=false}else{synth.pause();paused=true}
+    mark();
+  }
+  function go(d){
+    if(!paras.length)return;
+    cur=Math.min(paras.length-1,Math.max(0,cur+d));
+    if(playing)speak();else mark();
+  }
+
+  $("#load").onclick=function(){setText($("#txt").value)};
+  $("#sample").onclick=function(){$("#txt").value=SAMPLE;setText(SAMPLE)};
+  $("#file").onchange=function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){$("#txt").value=r.result;setText(r.result)};
+    r.readAsText(f);
+  };
+  function loadOCR(){
+    return new Promise(function(ok,fail){
+      if(window.Tesseract)return ok();
+      var s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      s.onload=ok;
+      s.onerror=function(){fail(new Error("offline"))};
+      document.head.appendChild(s);
+    });
+  }
+  $("#photoBtn").onclick=function(){$("#photo").click()};
+  $("#photo").onchange=function(e){
+    var f=e.target.files[0];if(!f)return;
+    status("Preparando o reconhecimento de texto…");
+    loadOCR().then(function(){
+      return Tesseract.recognize(f,"por",{logger:function(m){
+        if(m.status==="recognizing text")status("Lendo a foto… "+Math.round(m.progress*100)+"%");
+      }});
+    }).then(function(r){
+      var t=r.data.text.replace(/[ \t]+/g," ").trim();
+      if(!t){status("Não encontrei texto na foto. Tente uma foto mais próxima, reta e com boa luz.");return}
+      $("#txt").value=t;
+      setText(t);
+      status("Texto reconhecido. Revise e corrija na caixa acima e toque em “Carregar texto” antes de ouvir.");
+    }).catch(function(){
+      status("Não foi possível ler a foto. Confira a conexão com a internet e tente de novo.");
+    });
+    e.target.value="";
+  };
+  playBtn.onclick=toggle;
+  $("#stop").onclick=function(){stop()};
+  $("#prev").onclick=function(){go(-1)};
+  $("#next").onclick=function(){go(1)};
+  sel.onchange=function(){if(playing)speak()};
+  rate.oninput=function(){
+    $("#rv").textContent=(+rate.value).toFixed(1).replace(".",",")+"×";
+    if(playing&&!paused)speak();else mark();
+  };
+  window.addEventListener("beforeunload",function(){if(synth)synth.cancel()});
+})();
+</script>
+</body>
+</html>
